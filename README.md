@@ -4,7 +4,7 @@
 
 ## 🚀 Live Demo
 
-**[Отвори калкулатора →](https://niko5886.github.io/EvroCalculator/)**
+**[Отвори калкулатора →](https://evrocalculator.netlify.app/)**
 
 ## ✨ Възможности
 
