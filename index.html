@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Евро калкулатор за ресто</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <div class="hero-icon">€</div>
+      <div class="hero-text">
+   
+        <h1>Калкулатор за ресто</h1>
+        <div class="rate">Курс на евро: 1 EUR = 1.95583 BGN</div>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="panel" id="price-panel">
+        <h2>Цена на продукта</h2>
+        <div class="two-col">
+          <label>
+            <span>Сума в лева (BGN)</span>
+            <div class="input-row">
+              <input type="number" id="price-bgn" step="0.01" min="0" />
+              <div class="unit">BGN</div>
+            </div>
+          </label>
+          <label>
+            <span>Сума в евро (EUR)</span>
+            <div class="input-row">
+              <input type="number" id="price-eur" step="0.01" min="0" />
+              <div class="unit">EUR</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel" id="paid-panel">
+        <h2>Платена сума</h2>
+        <div class="two-col">
+          <label>
+            <span>Платено в лева (BGN)</span>
+            <div class="input-row">
+              <input type="number" id="paid-bgn" step="0.01" min="0" />
+              <div class="unit">BGN</div>
+            </div>
+          </label>
+          <label>
+            <span>Платено в евро (EUR)</span>
+            <div class="input-row">
+              <input type="number" id="paid-eur" step="0.01" min="0" />
+              <div class="unit">EUR</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel" id="change-panel">
+        <h2>Ресто</h2>
+        <div class="result-box result-grid">
+          <div>
+            <div class="result-title">В лева (BGN)</div>
+            <div class="result-value" id="change-bgn">0.00</div>
+          </div>
+          <div>
+            <div class="result-title">В евро (EUR)</div>
+            <div class="result-value" id="change-eur">0.00</div>
+          </div>
+        </div>
+        <div class="info" id="status">Попълнете цена и платена сума.</div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="primary" id="calc">Изчисли ресто</button>
+      <button class="ghost" id="clear">Изчисти полетата</button>
+    </div>
+
+    <footer class="mini-footer">Created By Nikolay Stoyanov</footer>
+  </main>
+
+  <script>
+    const RATE = 1.9558;
+
+    const priceBGN = document.getElementById('price-bgn');
+    const priceEUR = document.getElementById('price-eur');
+    const paidBGN = document.getElementById('paid-bgn');
+    const paidEUR = document.getElementById('paid-eur');
+    const changeBGN = document.getElementById('change-bgn');
+    const changeEUR = document.getElementById('change-eur');
+    const status = document.getElementById('status');
+    const calcBtn = document.getElementById('calc');
+    const clearBtn = document.getElementById('clear');
+
+    let lock = false; // prevents circular updates during cross-fill
+
+    const format = (value) => Number.isFinite(value) ? value.toFixed(2) : '0.00';
+
+    const syncPair = (sourceInput, targetInput, toTarget) => {
+      if (lock) return;
+      lock = true;
+      const value = parseFloat(sourceInput.value.replace(',', '.'));
+      if (Number.isFinite(value)) {
+        targetInput.value = toTarget(value).toFixed(2);
+      } else if (!sourceInput.value) {
+        targetInput.value = '';
+      }
+      lock = false;
+    };
+
+    priceBGN.addEventListener('input', () => syncPair(priceBGN, priceEUR, v => v / RATE));
+    priceEUR.addEventListener('input', () => syncPair(priceEUR, priceBGN, v => v * RATE));
+    paidBGN.addEventListener('input', () => syncPair(paidBGN, paidEUR, v => v / RATE));
+    paidEUR.addEventListener('input', () => syncPair(paidEUR, paidBGN, v => v * RATE));
+
+    const compute = () => {
+      const price = parseFloat(priceBGN.value || (parseFloat(priceEUR.value) * RATE));
+      const paid = parseFloat(paidBGN.value || (parseFloat(paidEUR.value) * RATE));
+
+      if (!Number.isFinite(price) || price <= 0) {
+        status.textContent = 'Въведете цена на продукта.';
+        status.className = 'info error';
+        changeBGN.textContent = '0.00';
+        changeEUR.textContent = '0.00';
+        return;
+      }
+
+      if (!Number.isFinite(paid) || paid <= 0) {
+        status.textContent = 'Въведете платената сума.';
+        status.className = 'info error';
+        changeBGN.textContent = '0.00';
+        changeEUR.textContent = '0.00';
+        return;
+      }
+
+      const change = paid - price;
+      if (change < 0) {
+        status.textContent = `Недостатъчно платено: липсват ${format(Math.abs(change))} лв.`;
+        status.className = 'info error';
+        changeBGN.textContent = '0.00';
+        changeEUR.textContent = '0.00';
+        return;
+      }
+
+      changeBGN.textContent = format(change);
+      changeEUR.textContent = format(change / RATE);
+      status.textContent = 'Рестото е изчислено успешно.';
+      status.className = 'info success';
+    };
+
+    const clearAll = () => {
+      [priceBGN, priceEUR, paidBGN, paidEUR].forEach(input => input.value = '');
+      changeBGN.textContent = '0.00';
+      changeEUR.textContent = '0.00';
+      status.textContent = 'Попълнете цена и платена сума.';
+      status.className = 'info';
+    };
+
+    calcBtn.addEventListener('click', compute);
+    clearBtn.addEventListener('click', clearAll);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        compute();
+      }
+    });
+  </script>
+</body>
+</html>
